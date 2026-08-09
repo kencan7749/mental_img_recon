@@ -24,14 +24,30 @@ def convert_featname(names, cvt_to="directory"):
 
 
 def get_target_image(targetID, targetimpath):
+    import yaml
+    from pathlib import Path
+
+    # Load target_labels from YAML (shared, no image data)
+    yaml_path = Path(targetimpath).parent / "target_labels.yaml"
+    if yaml_path.exists():
+        with open(yaml_path, "r") as f:
+            dt_yaml = yaml.safe_load(f)
+        target_labels = dt_yaml["target_labels"]
+    else:
+        # Fallback: load from pkl if YAML not found
+        with open(targetimpath, "rb") as f:
+            dt = pickle.load(f)
+        target_labels = dt["target_labels"]
+
+    t_label = target_labels[targetID]
+
+    # Load image data from pkl
     with open(targetimpath, "rb") as f:
         dt = pickle.load(f)
 
     target_images = dt["target_images"]
-    target_labels = dt["target_labels"]
     target_positions = dt["target_positions"]
     imsize = dt["imsize"]
-    t_label = target_labels[targetID]
     t_pos = target_positions[t_label]
     t_im = target_images[
         t_pos[1] : t_pos[1] + imsize[1], t_pos[0] : t_pos[0] + imsize[0]
