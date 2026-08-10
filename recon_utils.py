@@ -23,23 +23,37 @@ def convert_featname(names, cvt_to="directory"):
     return new_names
 
 
-def get_target_image(targetID, targetimpath):
+def get_target_label(targetID, targetimpath):
+    """Return the label of target `targetID`, e.g. 'red_smallring'.
+
+    The label is what the reconstruction pipeline needs: it names the decoded-feature
+    file for that stimulus. It comes from the shared target_labels.yaml, which carries
+    no image data, so reconstruction never needs the stimulus images themselves --
+    those are copyrighted and distributed separately. Use get_target_image only where
+    the pixels are genuinely required (the notebook display helpers below).
+    """
     import yaml
     from pathlib import Path
 
-    # Load target_labels from YAML (shared, no image data)
     yaml_path = Path(targetimpath).parent / "target_labels.yaml"
     if yaml_path.exists():
         with open(yaml_path, "r") as f:
-            dt_yaml = yaml.safe_load(f)
-        target_labels = dt_yaml["target_labels"]
+            target_labels = yaml.safe_load(f)["target_labels"]
     else:
-        # Fallback: load from pkl if YAML not found
+        # Fallback: the private pkl, for setups that still have it.
         with open(targetimpath, "rb") as f:
-            dt = pickle.load(f)
-        target_labels = dt["target_labels"]
+            target_labels = pickle.load(f)["target_labels"]
 
-    t_label = target_labels[targetID]
+    return target_labels[targetID]
+
+
+def get_target_image(targetID, targetimpath):
+    """Return (pixels, label). Needs the private target_images.pkl.
+
+    Only the notebook helpers use the pixels; analysis code should call
+    get_target_label, which works from the shared YAML alone.
+    """
+    t_label = get_target_label(targetID, targetimpath)
 
     # Load image data from pkl
     with open(targetimpath, "rb") as f:
